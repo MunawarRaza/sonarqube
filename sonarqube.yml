@@ -1,0 +1,51 @@
+name: sonarqube-setup
+
+services:
+
+#========= postgres =========#
+  sonarqube-postgres:
+    image: ${POSTGRES_DB_IMAGE}:${POSTGRES_DB_IMAGE_VERSION}
+    container_name: ${POSTGRES_DB_CONTAINER_NAME}
+    hostname: ${POSTGRES_DB_CONTAINER_HOSTNAME}
+    environment:
+      #POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    #env_file:
+    #- ./envs/.env-postgres
+    ports:
+    - target: ${POSTGRES_DB_PORT:-5432}
+      published: ${POSTGRES_DB_PORT:-5432}
+      protocol: tcp
+    volumes:
+    - ${DATA_DIRECTORY}/postgres/data:/var/lib/postgresql/data
+    networks:
+    - ${SONARQUBE_NETWORK}
+
+#========= sonarqube-server =========#
+  sonarqube-server:
+    image: ${SONARQUBE_SERVER_IMAGE}:${SONARQUBE_SERVER_IMAGE_VERSION}
+    container_name: ${SONARQUBE_SERVER_CONTAINER_NAME}
+    hostname: ${SONARQUBE_SERVER_HOSTNAME_NAME}
+    environment:
+      SONAR_JDBC_URL: ${DB_SERVER_HOST}
+      #POSTGRES_DB: ${POSTGRES_DB}
+      SONAR_JDBC_USERNAME: ${POSTGRES_USER}
+      SONAR_JDBC_PASSWORD: ${POSTGRES_PASSWORD}
+    networks:
+    - ${SONARQUBE_NETWORK}
+    ports:
+    - target: ${SONARQUBE_SERVER_PORT:-9000 }
+      published: ${SONARQUBE_SERVER_PORT:-9000 }
+      protocol: tcp
+    depends_on:
+    - sonarqube-postgres
+    volumes:
+    - ${DATA_DIRECTORY}/sonarqube_data:/opt/sonarqube/data
+    - ${DATA_DIRECTORY}/sonarqube_extensions:/opt/sonarqube/extensions
+    - ${DATA_DIRECTORY}/sonarqube_logs:/opt/sonarqube/logs
+
+networks:
+  sonarqube-network:
+    name: ${SONARQUBE_NETWORK}
+    driver: bridge
